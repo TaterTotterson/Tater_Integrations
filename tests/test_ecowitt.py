@@ -85,3 +85,9 @@ class EcowittTests(unittest.TestCase):
         self.assertEqual(snapshot["readings"][0]["value"], 0)
         with self.assertRaisesRegex(ValueError, "did not include any readings"):
             self.ecowitt.receive_upload(payload={"stationtype": "GW1100", "tempf": ""})
+
+    def test_settings_advertise_a_path_supported_by_the_tater_build(self):
+        with patch.object(self.ecowitt, "find_spec", return_value=None):
+            self.assertEqual(self.ecowitt.read_integration_settings()["upload_path"], self.ecowitt.LEGACY_UPLOAD_PATH)
+        with patch.object(self.ecowitt, "find_spec", return_value=object()):
+            self.assertEqual(self.ecowitt.read_integration_settings()["upload_path"], self.ecowitt.UPLOAD_PATH)

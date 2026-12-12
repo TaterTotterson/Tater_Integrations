@@ -42,6 +42,28 @@ changing their IP addresses, run Discover again or update their saved hosts.
 Name, room, credential, and enable/disable changes preserve known hosts. Editing
 the host list replaces the previous discovery record so removed hosts stay removed.
 
+## Ecowitt Custom Server
+
+Enable Ecowitt in Tater Integrations, then copy the Custom Server Path from
+its settings into your station's Ecowitt upload settings. Install Environment
+Core 1.6.7 or later alongside the integration on Tater 3.0.19 to keep using
+`/api/cores/environment_core/webhook/ecowitt`. Tater versions with the
+integration upload endpoint use `/api/integrations/ecowitt/webhook`. The
+integration reads saved station PASSKEY and area labels from the legacy
+Environment Core settings until you save replacements.
+
+## Receiving integration webhooks
+
+A Tater build with the generic integration webhook router supports
+`/api/integrations/{integration_id}/webhook` for enabled modules. Add a
+literal `"webhook": {"auth": "integration", "methods": ["POST"]}` entry
+in `INTEGRATION` and implement
+`handle_integration_webhook(*, payload, query, body, method, headers, client)`.
+You may also declare `GET` for devices that send readings in the query string.
+The handler verifies its device credentials before writing or returning data.
+Raise `PermissionError` for a credential failure or `ValueError` for
+invalid input.
+
 ## Build a basic integration
 
 1. Create a module at `integrations/example.py`.

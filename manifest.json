@@ -51,9 +51,9 @@
       "id": "ecowitt",
       "name": "Ecowitt",
       "description": "Receive local weather station uploads using Ecowitt Custom Server.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "entry": "integrations/ecowitt.py",
-      "sha256": "18b0bbb23813217a4d9922a518d62341aae6238cf55c9fbbe3d011a7d22a2131",
+      "sha256": "ae70ed5b4b55a352ac528365e7bd3580f3ebb00d33db0d40b51c91d00db0c058",
       "required": false,
       "capabilities": ["sensor", "temperature", "humidity"],
       "redis_hashes": ["ecowitt_settings"]

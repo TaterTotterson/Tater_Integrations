@@ -7,15 +7,17 @@ import math
 import re
 import time
 from datetime import datetime, timezone
+from importlib.util import find_spec
 from typing import Any, Dict, Optional, Tuple
 from urllib.parse import parse_qsl
 
 from helpers import redis_client
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 SETTINGS_KEY = "ecowitt_settings"
 UPLOAD_PATH = "/api/integrations/ecowitt/webhook"
+LEGACY_UPLOAD_PATH = "/api/cores/environment_core/webhook/ecowitt"
 LATEST_KEY = "environment:latest:ecowitt"
 LEGACY_SETTINGS_KEY = "environment_core_settings"
 LEGACY_FIELDS = {
@@ -31,8 +33,9 @@ INTEGRATION = {
     "badge": "EW",
     "order": 72,
     "capabilities": ["sensor", "temperature", "humidity"],
+    "webhook": {"auth": "integration", "methods": ["GET", "POST"]},
     "fields": [
-        {"key": "upload_path", "label": "Custom Server Path", "type": "text", "default": UPLOAD_PATH, "read_only": True,
+        {"key": "upload_path", "label": "Custom Server Path", "type": "text", "default": "", "read_only": True,
          "description": "Select the Ecowitt protocol and enter your Tater host, port, and this path in the station's Custom Server settings."},
         {"key": "passkey", "label": "Station PASSKEY", "type": "password", "default": "",
          "description": "Optional. Set this to your station's PASSKEY to verify uploads."},
@@ -67,8 +70,13 @@ def read_integration_settings(client: Any = None) -> dict[str, str]:
         legacy = _stored_settings(store, LEGACY_SETTINGS_KEY)
         for field, old_field in LEGACY_FIELDS.items():
             current.setdefault(field, legacy.get(old_field, ""))
+    # Older Tater builds receive the same uploads through Environment Core's forwarding handler.
+    try:
+        supports_integration_uploads = find_spec("tater.extensions.environment") is not None
+    except ModuleNotFoundError:
+        supports_integration_uploads = False
     return {
-        "upload_path": UPLOAD_PATH,
+        "upload_path": UPLOAD_PATH if supports_integration_uploads else LEGACY_UPLOAD_PATH,
         "passkey": current["passkey"],
         "outdoor_area": current["outdoor_area"] or "Outside",
         "indoor_area": current["indoor_area"] or "Inside",
@@ -371,3 +379,26 @@ def receive_upload(
     if not any(row["category"] != "system" and row["value"] != "" for row in snapshot["readings"]):
         raise ValueError("Ecowitt upload did not include any readings.")
     return snapshot
+
+
+
+def handle_integration_webhook(
+    *,
+    payload: dict[str, Any],
+    query: dict[str, Any],
+    body: str,
+    method: str,
+    headers: dict[str, str],
+    client: Any,
+) -> dict[str, Any]:
+    from tater.extensions.environment import store_environment_snapshot
+
+    snapshot = receive_upload(payload=payload, query=query, body=body, client=client)
+    store_environment_snapshot(client, snapshot)
+    return {
+        "ok": True,
+        "message": "OK",
+        "provider": snapshot["provider"],
+        "reading_count": len(snapshot["readings"]),
+        "source_id": snapshot["source_id"],
+    }
