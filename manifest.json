@@ -196,6 +196,17 @@
       "entry": "integrations/weather_api.py",
       "sha256": "7c44a2ff773b9d617f8867869a71e05eca0532c5974afd803fff3c624b202b31",
       "required": false
+    },
+    {
+      "id": "wunderground",
+      "name": "Weather Underground",
+      "description": "Read current conditions from a personal weather station using your own Weather Underground API key.",
+      "version": "1.0.0",
+      "entry": "integrations/wunderground.py",
+      "sha256": "abccdaa2ea0a60dfe3d211169792fc5544737b6730ca1ac53b808cd31cf3cf26",
+      "required": false,
+      "capabilities": ["sensor", "temperature", "humidity", "pressure", "wind_speed", "precipitation_rate"],
+      "redis_hashes": ["wunderground_settings"]
     }
   ]
 }
