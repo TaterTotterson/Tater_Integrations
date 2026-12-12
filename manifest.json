@@ -48,6 +48,17 @@
       "redis_hashes": ["duckduckgo_search_settings"]
     },
     {
+      "id": "ecowitt",
+      "name": "Ecowitt",
+      "description": "Receive local weather station uploads using Ecowitt Custom Server.",
+      "version": "1.0.0",
+      "entry": "integrations/ecowitt.py",
+      "sha256": "18b0bbb23813217a4d9922a518d62341aae6238cf55c9fbbe3d011a7d22a2131",
+      "required": false,
+      "capabilities": ["sensor", "temperature", "humidity"],
+      "redis_hashes": ["ecowitt_settings"]
+    },
+    {
       "id": "google_cast",
       "name": "Google Cast",
       "description": "Discovers Google Cast TVs, speakers, and groups as direct Tater media playback targets.",
