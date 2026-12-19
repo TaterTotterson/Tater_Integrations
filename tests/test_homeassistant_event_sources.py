@@ -37,6 +37,35 @@ from integrations import homeassistant
 
 
 class HomeAssistantEventSourceTests(unittest.TestCase):
+    def test_tunable_white_light_advertises_white_tone_not_rgb(self) -> None:
+        entity_id = "light.sconce"
+        attrs = {
+            "supported_color_modes": ["color_temp"],
+            "color_mode": "color_temp",
+            "color_temp_kelvin": 3500,
+            "min_color_temp_kelvin": 2700,
+            "max_color_temp_kelvin": 6000,
+            "rgb_color": [255, 215, 200],
+        }
+        capabilities = homeassistant._homeassistant_entity_capabilities(entity_id, attrs)
+        actions = homeassistant._homeassistant_entity_actions(entity_id, capabilities)
+        self.assertIn("set_color_temperature", actions)
+        self.assertNotIn("set_color", actions)
+        details = homeassistant._homeassistant_entity_details({"attributes": attrs}, entity_id=entity_id)
+        self.assertEqual(details["color_temp_kelvin"], 3500)
+        self.assertEqual(details["min_color_temp_kelvin"], 2700)
+        self.assertNotIn("rgb_color", details)
+
+    def test_white_tone_calls_light_turn_on_with_kelvin(self) -> None:
+        with (
+            patch.object(homeassistant, "load_homeassistant_config", return_value={"base": "http://ha.test", "token": "test"}),
+            patch.object(homeassistant, "call_service_sync", return_value=[]) as service,
+        ):
+            homeassistant.run_integration_device_action("set_color_temperature", "light.sconce", {"color_temp_kelvin": 3500})
+        self.assertEqual(service.call_args.kwargs["domain"], "light")
+        self.assertEqual(service.call_args.kwargs["service"], "turn_on")
+        self.assertEqual(service.call_args.kwargs["service_data"], {"color_temp_kelvin": 3500})
+
     def test_door_binary_sensor_declares_open_and_close(self) -> None:
         sources = homeassistant._homeassistant_entity_event_sources(
             "binary_sensor.front_door",

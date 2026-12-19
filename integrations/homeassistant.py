@@ -1,5 +1,5 @@
 from __future__ import annotations
-__version__ = "1.7.0"
+__version__ = "1.7.1"
 
 import asyncio
 import io
@@ -891,6 +891,12 @@ def _homeassistant_entity_details(
         value = attrs.get(key)
         if value not in (None, ""):
             details[key] = value
+    if entity_id.startswith("light."):
+        for key in ("min_color_temp_kelvin", "max_color_temp_kelvin", "color_temp_kelvin"):
+            if type(attrs.get(key)) is int:
+                details[key] = attrs[key]
+        if attrs.get("color_mode") != "color_temp" and isinstance(attrs.get("rgb_color"), (list, tuple)):
+            details["rgb_color"] = list(attrs["rgb_color"])
     semantics = _homeassistant_entity_semantics(entity_id, attrs, registry_context)
     semantic_keys = {
         "appliance_type": "appliance_type",
@@ -1065,6 +1071,8 @@ def _homeassistant_entity_capabilities(
             add("dimmable")
         if any(token in supported_text for token in ("xy", "rgb", "hs")):
             add("color")
+        if "color_temp" in supported_text.split():
+            add("color_temperature")
     if domain in {"switch", "input_boolean"}:
         add("switch")
         if any(token in name_hint for token in ("plug", "outlet")):
@@ -1135,6 +1143,8 @@ def _homeassistant_entity_actions(entity_id: str, capabilities: list[str]) -> li
             actions.append("set_brightness")
         if "color" in caps:
             actions.append("set_color")
+        if "color_temperature" in caps:
+            actions.append("set_color_temperature")
         return actions
     if domain in {"switch", "input_boolean"}:
         return ["turn_on", "turn_off", "toggle"]
@@ -1529,6 +1539,12 @@ def run_integration_device_action(action_id: str, device_id: str, payload: Dict[
             service_data["xy_color"] = [float(xy_color[0]), float(xy_color[1])]
         if not service_data:
             raise ValueError("Home Assistant color action requires color_name, rgb_color, or xy_color.")
+    elif action == "set_color_temperature" and domain == "light":
+        kelvin = payload.get("color_temp_kelvin")
+        if type(kelvin) is not int or not 1000 <= kelvin <= 12000:
+            raise ValueError("Home Assistant white tone requires color_temp_kelvin.")
+        service = "turn_on"
+        service_data["color_temp_kelvin"] = kelvin
     elif action == "open":
         service = "open_cover"
         domain = "cover"

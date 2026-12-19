@@ -1,5 +1,5 @@
 from __future__ import annotations
-__version__ = "1.3.4"
+__version__ = "1.3.5"
 
 import ipaddress
 import json
@@ -535,6 +535,17 @@ def _hue_resource_details(row: Dict[str, Any], resource_type: str) -> Dict[str, 
         value = row.get(key)
         if value not in (None, "", [], {}):
             details[key] = value
+    if resource_type == "light" and isinstance(details.get("color_temperature"), dict):
+        color_temp = details["color_temperature"]
+        schema = color_temp.get("mirek_schema")
+        if isinstance(schema, dict):
+            for field, key in (("mirek_maximum", "min_color_temp_kelvin"), ("mirek_minimum", "max_color_temp_kelvin")):
+                value = schema.get(field)
+                if type(value) is int and value > 0:
+                    details[key] = round(1_000_000 / value)
+        mirek = color_temp.get("mirek")
+        if color_temp.get("mirek_valid") and type(mirek) is int and mirek > 0:
+            details["color_temp_kelvin"] = round(1_000_000 / mirek)
     if _hue_owner(row):
         details["owner"] = _hue_owner(row)
     details["resource_type"] = resource_type
@@ -598,8 +609,19 @@ def _hue_resource_capabilities(row: Dict[str, Any], resource_type: str) -> List[
     return ["device"]
 
 
-def _hue_resource_actions(resource_type: str) -> List[str]:
-    return ["turn_on", "turn_off", "set_brightness", "set_color"] if resource_type == "light" else []
+def _hue_resource_actions(row: Dict[str, Any], resource_type: str) -> List[str]:
+    if resource_type != "light":
+        return []
+    actions = ["turn_on", "turn_off"]
+    capabilities = _hue_resource_capabilities(row, resource_type)
+    for capability, action in (
+        ("dimmable", "set_brightness"),
+        ("color", "set_color"),
+        ("color_temperature", "set_color_temperature"),
+    ):
+        if capability in capabilities:
+            actions.append(action)
+    return actions
 
 
 _HUE_COLOR_RGB: Dict[str, List[int]] = {
@@ -723,8 +745,8 @@ def integration_devices() -> Dict[str, Any]:
                     "type": resource_type,
                     "ref": ref,
                     "capabilities": _hue_resource_capabilities(row, resource_type),
-                    "actions": _hue_resource_actions(resource_type),
-                    "features": _hue_resource_actions(resource_type),
+                    "actions": _hue_resource_actions(row, resource_type),
+                    "features": _hue_resource_actions(row, resource_type),
                     "event_sources": _hue_resource_event_sources(resource_type, ref),
                     "room": room,
                     "area": room,
@@ -995,7 +1017,7 @@ def run_integration_device_action(action_id: str, device_id: str, payload: Dict[
         "light_off": False,
         "off": False,
     }
-    if action not in aliases and action not in {"set_brightness", "set_color"}:
+    if action not in aliases and action not in {"set_brightness", "set_color", "set_color_temperature"}:
         raise KeyError(f"Unsupported Philips Hue device action: {action_id}")
     light_id = _text(device_id)
     if light_id.startswith("light:"):
@@ -1026,7 +1048,15 @@ def run_integration_device_action(action_id: str, device_id: str, payload: Dict[
             raise ValueError("Hue color action requires color_name, rgb_color, or xy_color.")
         body["on"] = {"on": True}
         body["color"] = {"xy": {"x": xy[0], "y": xy[1]}}
+    if action == "set_color_temperature":
+        kelvin = (payload or {}).get("color_temp_kelvin")
+        if type(kelvin) is not int or not 1000 <= kelvin <= 12000:
+            raise ValueError("Hue white tone requires color_temp_kelvin.")
+        body["on"] = {"on": True}
+        body["color_temperature"] = {"mirek": round(1_000_000 / kelvin)}
     result = _hue_v2_put(bridge, app_key, f"light/{light_id}", body, timeout=timeout)
+    if action in {"set_color", "set_color_temperature"} and result.get("errors"):
+        return {"ok": False, "error": "The Hue bridge rejected the light color command."}
     return {
         "ok": True,
         "action": "turn_on" if aliases.get(action) is True else "turn_off" if aliases.get(action) is False else action,

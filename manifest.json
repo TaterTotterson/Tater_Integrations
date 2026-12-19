@@ -86,9 +86,9 @@
       "id": "homeassistant",
       "name": "Home Assistant",
       "description": "Shared Home Assistant endpoint and token for devices, live camera streams, snapshots, and short camera clips.",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "entry": "integrations/homeassistant.py",
-      "sha256": "555eac29a36d3f7543dbf598a0333f580b8c245a4da6ba84686feeabd048d8f5",
+      "sha256": "184527e7333c145ab2b7a3fc950891aeb2940ad07314c73d01b9cbd31ac9a187",
       "required": false,
       "capabilities": ["light", "switch", "plug", "fan", "sensor", "garage_door", "entry_sensor", "lock", "motion", "temperature", "humidity", "illuminance", "energy", "leak", "battery", "camera", "live_stream", "video_clip", "cover", "climate", "media_player", "remote", "scene", "script", "appliance", "washer", "dryer", "dishwasher", "remaining_time"]
     },
@@ -106,9 +106,9 @@
       "id": "hue",
       "name": "Philips Hue",
       "description": "Hue Bridge pairing and app key used by Tater lighting actions.",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "entry": "integrations/hue.py",
-      "sha256": "14dde846b7c5b9c7ab1ed577ec9debd8894fca040d01e33fc1b56fc4a0db4591",
+      "sha256": "30e421abb5d58e773233c284a3dd50b65ab24a2c9eac14ff3c980f8f20799a29",
       "required": false,
       "capabilities": ["light", "switch", "sensor", "entry_sensor", "motion", "temperature", "humidity", "illuminance", "battery"]
     },
